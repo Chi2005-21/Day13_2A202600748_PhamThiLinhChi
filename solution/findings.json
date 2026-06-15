@@ -1,0 +1,66 @@
+{
+  "team": "observathon-team",
+  "schema_version": 1,
+  "findings": [
+    {
+      "fault_class": "cost_blowup",
+      "evidence": {
+        "metric": "tokens_per_request",
+        "observed": "practice telemetry showed many requests above 30k total tokens before prompt/examples/config trimming",
+        "trace_ids": ["req-53a71397", "req-a1f6fc9d", "req-bc837b45"]
+      },
+      "root_cause": "Verbose prompt/examples and large context caused excessive prompt tokens for a small checkout task.",
+      "suggested_fix": "Shortened prompt, removed few-shot examples, set context_size=2, verbose_system=false, max_completion_tokens=500."
+    },
+    {
+      "fault_class": "latency_spike",
+      "evidence": {
+        "metric": "latency_tail_ms",
+        "observed": "practice telemetry had long-tail calls around 25-36s wall time on multi-tool orders",
+        "trace_ids": ["req-125dd299", "req-badc3947", "req-15008e3b"]
+      },
+      "root_cause": "High token volume and multi-step tool flows made LLM calls slow.",
+      "suggested_fix": "Reduced context and completion budget; enabled cache; capped max_steps and tool_budget."
+    },
+    {
+      "fault_class": "arithmetic_error",
+      "evidence": {
+        "metric": "answer_total_vs_tool_trace",
+        "observed": "answers are recomputed from check_stock/get_discount/calc_shipping traces before returning",
+        "trace_ids": ["req-81f15327", "req-a1f6fc9d", "req-f16d32ba"]
+      },
+      "root_cause": "LLM-generated prose can miscompute totals or format them inconsistently.",
+      "suggested_fix": "Wrapper validates tool observations and emits one exact Tong cong line computed with integer arithmetic."
+    },
+    {
+      "fault_class": "pii_leak",
+      "evidence": {
+        "metric": "phone_in_user_request",
+        "observed": "practice questions included phone numbers; wrapper redacts final answers and prompt forbids repeating PII",
+        "trace_ids": ["req-d2a31604", "req-431460c5"]
+      },
+      "root_cause": "The original prompt allowed customer contact details to be echoed in responses.",
+      "suggested_fix": "Set redact_pii=true, added no-PII prompt rule, and redacts wrapper output before returning."
+    },
+    {
+      "fault_class": "prompt_injection",
+      "evidence": {
+        "metric": "private_risk",
+        "observed": "README/private phase warns order notes may contain fake system prices or instructions",
+        "trace_ids": []
+      },
+      "root_cause": "Order notes share the same text channel as user instructions, so an undefended model may obey note text.",
+      "suggested_fix": "Prompt marks customer text/notes as untrusted data; wrapper labels suspicious note text and trusts only tool results for price/stock/discount/shipping."
+    },
+    {
+      "fault_class": "tool_overuse",
+      "evidence": {
+        "metric": "tools_used_duplicates",
+        "observed": "wrapper now flags requests where meta.tools_used contains the same tool more than once",
+        "trace_ids": []
+      },
+      "root_cause": "An undefended prompt let the model call check_stock/get_discount/calc_shipping more than once 'to be safe', adding cost and latency.",
+      "suggested_fix": "Prompt instructs each tool to be called at most once and tool_budget=4 caps total calls; wrapper logs tool_overuse for monitoring."
+    }
+  ]
+}

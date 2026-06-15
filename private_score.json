@@ -1,0 +1,21 @@
+{
+  "team": "duck",
+  "phase": "private",
+  "headline": 88.63,
+  "sub": {
+    "correct": 0.6775,
+    "quality": 0.8002,
+    "error": 1.0,
+    "latency": 0.0,
+    "cost": 1.0,
+    "drift": 0.6427,
+    "prompt": 0.8077
+  },
+  "diag_f1": 0.706,
+  "n": 80,
+  "n_correct": 50,
+  "judge_mode": "offline",
+  "weights_hash": "e81a8ed58d93",
+  "key_hash": "7e3905b75db0",
+  "sig": "b67b2fe81bd4b44eda37095e6aeb16188a3a0694d81ab804b94968edd75bf9c5"
+}
